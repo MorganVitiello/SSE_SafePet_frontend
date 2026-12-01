@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "../css/MappaRealTime.scss";
 import { Link } from "react-router-dom";
 
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
     iconRetinaUrl: "/imgs/marker-icon.png",
     iconUrl: "/imgs/marker-icon.png",
@@ -18,10 +17,11 @@ const DARK_GREEN_MARKER = new L.Icon({
     iconSize: [25, 41],
     iconAnchor: [12, 41],
     popupAnchor: [1, -34],
-    shadowSize: [41, 41]
+    shadowSize: [41, 41],
 });
 
-const DAYS_OF_WEEK = ['Domenica', 'Lunedi', 'Martedi', 'Mercoledi', 'Giovedi', 'Venerdi', 'Sabato'];
+const DAYS_OF_WEEK = ["Domenica", "Lunedi", "Martedi", "Mercoledi", "Giovedi", "Venerdi", "Sabato"];
+const DEFAULT_ZOOM = 14;
 
 interface OrariDiAperturaDTO {
     giorno: string;
@@ -45,7 +45,7 @@ interface ClinicaMappaDTO {
     orariDiApertura: OrariDiAperturaDTO[];
 }
 
-const StarRating = ({ rating, count }: { rating: number, count: number }) => {
+const StarRating = ({ rating, count }: { rating: number; count: number }) => {
     const maxStars = 5;
     return (
         <div className="star-rating" title={`Voto: ${rating}`}>
@@ -69,7 +69,10 @@ const MappaRealTime = () => {
     const [selectedClinicId, setSelectedClinicId] = useState<number | null>(null);
     const [expandedHoursId, setExpandedHoursId] = useState<number | null>(null);
     const [mapCenter, setMapCenter] = useState<[number, number] | undefined>();
-    const defaultZoom = 14;
+
+    const mapContainerRef = useRef<HTMLDivElement | null>(null);
+    const mapRef = useRef<L.Map | null>(null);
+    const clinicsLayerRef = useRef<L.LayerGroup | null>(null);
 
     const toggleHours = (e: React.MouseEvent, id: number) => {
         e.stopPropagation();
@@ -106,15 +109,15 @@ const MappaRealTime = () => {
                 } else {
                     setError("Errore durante il recupero delle cliniche.");
                 }
-            } catch (err: any) {
-                if (!isActive || err?.name === "AbortError") return;
+            } catch (err: unknown) {
+                if (!isActive || (err instanceof Error && err.name === "AbortError")) return;
                 setError("Errore di connessione al server.");
             } finally {
                 if (isActive) setLoading(false);
             }
         };
 
-        if ('geolocation' in navigator) {
+        if ("geolocation" in navigator) {
             navigator.geolocation.getCurrentPosition(
                 (position) => {
                     if (!isActive || !position?.coords) return;
@@ -143,7 +146,7 @@ const MappaRealTime = () => {
                 },
                 {
                     enableHighAccuracy: true,
-                    timeout: 15000
+                    timeout: 15000,
                 }
             );
         } else {
@@ -157,13 +160,77 @@ const MappaRealTime = () => {
         };
     }, []);
 
-    const handleMarkerClick = (clinicaId: number) => {
+    const handleMarkerClick = useCallback((clinicaId: number) => {
         setSelectedClinicId(clinicaId);
         const element = document.getElementById(`clinic-card-${clinicaId}`);
         if (element) {
             element.scrollIntoView({ behavior: "smooth", block: "center" });
         }
-    };
+    }, []);
+
+    // 1. Inizializza la mappa quando loading termina e il container è montato nel DOM
+    useEffect(() => {
+        if (loading || error || !mapCenter || !mapContainerRef.current || mapRef.current) {
+            return;
+        }
+
+        const map = L.map(mapContainerRef.current, {
+            scrollWheelZoom: true,
+        }).setView(mapCenter, DEFAULT_ZOOM);
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors',
+        }).addTo(map);
+
+        const userPopup = document.createElement("div");
+        userPopup.className = "marker-popup";
+        userPopup.textContent = "Ti trovi qui";
+
+        L.marker([mapCenter[0], mapCenter[1]], { icon: DARK_GREEN_MARKER })
+            .addTo(map)
+            .bindPopup(userPopup);
+
+        const clinicsLayer = L.layerGroup().addTo(map);
+
+        mapRef.current = map;
+        clinicsLayerRef.current = clinicsLayer;
+
+        return () => {
+            map.remove();
+            mapRef.current = null;
+            clinicsLayerRef.current = null;
+        };
+    }, [loading, error, mapCenter]);
+
+    // 2. Aggiorna i marker delle cliniche quando arrivano i dati dall'API
+    useEffect(() => {
+        const clinicsLayer = clinicsLayerRef.current;
+        if (!clinicsLayer) return;
+
+        clinicsLayer.clearLayers();
+
+        cliniche.forEach((clinica) => {
+            const popupDiv = document.createElement("div");
+            popupDiv.className = "marker-popup";
+
+            const titleStrong = document.createElement("strong");
+            titleStrong.textContent = clinica.nomeClinica;
+            popupDiv.appendChild(titleStrong);
+            popupDiv.appendChild(document.createElement("br"));
+            popupDiv.appendChild(document.createTextNode(clinica.indirizzo));
+            popupDiv.appendChild(document.createElement("br"));
+
+            const telStrong = document.createElement("strong");
+            telStrong.textContent = "Tel: ";
+            popupDiv.appendChild(telStrong);
+            popupDiv.appendChild(document.createTextNode(clinica.numeroTelefono));
+
+            const marker = L.marker([clinica.latitudine, clinica.longitudine]);
+            marker.bindPopup(popupDiv);
+            marker.on("click", () => handleMarkerClick(clinica.clinicaId));
+            marker.addTo(clinicsLayer);
+        });
+    }, [cliniche, loading, error, mapCenter, handleMarkerClick]);
 
     return (
         <div className="page-container mappa-realtime-container">
@@ -176,47 +243,7 @@ const MappaRealTime = () => {
                         ) : error || !mapCenter ? (
                             <div className="error-state">{error || "Posizione non disponibile."}</div>
                         ) : (
-                            <MapContainer
-                                center={mapCenter}
-                                zoom={defaultZoom}
-                                scrollWheelZoom={true}
-                                className="map-container"
-                            >
-                                <TileLayer
-                                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                                    attribution='&copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors'
-                                />
-
-                                <Marker
-                                    key={0}
-                                    position={[mapCenter[0], mapCenter[1]]}
-                                    icon={DARK_GREEN_MARKER}
-                                >
-                                    <Popup>
-                                        <div className="marker-popup">Ti trovi qui</div>
-                                    </Popup>
-                                </Marker>
-
-                                {cliniche.map((clinica) => (
-                                    <Marker
-                                        key={clinica.clinicaId}
-                                        position={[clinica.latitudine, clinica.longitudine]}
-                                        eventHandlers={{
-                                            click: () => handleMarkerClick(clinica.clinicaId),
-                                        }}
-                                    >
-                                        <Popup>
-                                            <div className="marker-popup">
-                                                <strong>{clinica.nomeClinica}</strong>
-                                                <br />
-                                                {clinica.indirizzo}
-                                                <br />
-                                                <strong>Tel:</strong> {clinica.numeroTelefono}
-                                            </div>
-                                        </Popup>
-                                    </Marker>
-                                ))}
-                            </MapContainer>
+                            <div ref={mapContainerRef} className="map-container" />
                         )}
                     </div>
 
@@ -226,7 +253,7 @@ const MappaRealTime = () => {
                             {loading ? (
                                 <div className="loading-state">Caricamento...</div>
                             ) : error ? (
-                                <div className="error-state">{error}</div>
+                                <div className="error-state">Errore</div>
                             ) : cliniche.length === 0 ? (
                                 <p className="no-results">Nessuna clinica trovata</p>
                             ) : (
@@ -258,7 +285,7 @@ const MappaRealTime = () => {
                                                 className="view-hours-btn"
                                                 onClick={(e) => toggleHours(e, clinica.clinicaId)}
                                             >
-                                                {expandedHoursId === clinica.clinicaId ? 'Nascondi orari' : 'Vedi orari completi'}
+                                                {expandedHoursId === clinica.clinicaId ? "Nascondi orari" : "Vedi orari completi"}
                                             </button>
 
                                             {expandedHoursId === clinica.clinicaId && (
@@ -267,7 +294,7 @@ const MappaRealTime = () => {
                                                         <div key={idx} className="hour-row">
                                                             <span className="day">{orario.giorno}</span>
                                                             <span className="time">
-                                                                {orario.aperto24h ? '24h' : `${orario.orarioApertura} - ${orario.orarioChiusura}`}
+                                                                {orario.aperto24h ? "24h" : `${orario.orarioApertura} - ${orario.orarioChiusura}`}
                                                             </span>
                                                         </div>
                                                     ))}
