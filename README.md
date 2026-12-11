@@ -2,7 +2,7 @@
 
 ## Indice
 - [Panoramica](#panoramica)
-- [Tools di Sostenibilità Ambientale](#tools-di-sostenibilità-ambientale)
+- [Tools di Sostenibilità Ambientale](#tools-di-sostenibilità)
   - [WebsiteCarbon](#websitecarbon)
   - [Ecoindex](#ecoindex)
   - [GreenIT-Analysis](#greenit-analysis)
@@ -47,7 +47,7 @@ Ciascuna directory contiene:
 
 ---
 
-## Tools di Sostenibilità Ambientale
+## Tools di Sostenibilità
 Nell'ambito del corso SSE, il frontend è stato valutato utilizzando gli strumenti presentati durante le sessioni di laboratorio. 
 Ogni strumento contribuisce a una diversa dimensione della sostenibilità del software.
 
@@ -74,7 +74,7 @@ Applicato sull'istanza distribuita su Cloudflare Workers prima e dopo gli interv
 ### **GreenIT-Analysis**
 GreenIT-Analysis è un'estensione open-source che esegue audit automatizzati lato client all'interno della sessione attiva, consentendo di analizzare sia le viste pubbliche sia quelle protette da autenticazione della Single Page Application.
 L'analisi è stata condotta localmente sulla build di produzione servita tramite vite preview (localhost:4173) collegata al backend popolato, svuotando la cache prima del caricamento di ciascuna delle quattro viste principali (Homepage, Mappa Cliniche, Dettaglio Pet e Lista Veterinari), per misurare:
-* Il punteggio EcoIndex locale e la relativa classe, le stime di consumo idrico ed emissioni g CO2), il peso trasferito e la dimensione del DOM
+* Il punteggio EcoIndex locale e la relativa classe, le stime di consumo idrico ed emissioni grammi di CO2, il peso trasferito e la dimensione del DOM
 * Il rispetto delle buone pratiche di eco-progettazione web
 
 ---
@@ -87,7 +87,7 @@ Analizza in maniera statica sia le dipendenze dirette dichiarate in package.json
 
 ---
 
-## 🌍 Tools di Analisi della Sostenibilità Sociale
+## Tools di Analisi della Sostenibilità Sociale
 Per valutare la sostenibilità sociale del progetto sono state analizzate le dinamiche collaborative dei 13 sviluppatori sulla repository originale del frontend ([https://github.com/Progetto-SafePet/SafePet_frontend](https://github.com/Progetto-SafePet/SafePet_frontend)), tenendo conto anche della pratica del pair programming adottata durante lo sviluppo.
 
 ---
@@ -109,19 +109,19 @@ CodeScene è uno strumento di analisi socio-tecnica che ispeziona la storia dei 
 Per eseguire il frontend è necessario seguire i seguenti passaggi:
 
 1.  **Avviare WebStorm** e clonare la repository del progetto:
-    * `https://github.com/Progetto-SafePet/SafePet_frontend.git`
+    * `https://github.com/MorganVitiello/SSE_SafePet_frontend.git`
 2.  Tramite il terminale di WebStorm digitare:
-    * `cd safapet`
+    * `cd safepet`
 3.  Digitare il comando per installare le dipendenze:
     * `npm install`
 4.  Digitare il comando per avviare lo sviluppo:
-    * `npm run dev`
+    * `npm run preview`
 5.  Selezionare l'indirizzo per visualizzare l'applicazione:
     * `http://localhost:5173/`
 
 ---
 
-## 🔐 Account per utilizzo
+## Account per utilizzo
 | Email | Password       | Ruolo |
 |:---|:---------------|:---|
 | maria.rossi@example.com | `MariaR123`    | Proprietario |
@@ -129,9 +129,9 @@ Per eseguire il frontend è necessario seguire i seguenti passaggi:
 | acmemoli@gmail.com | `ACMemoli.91`  | Veterinario |
 | gamatruda2@gmail.com | `GAmatruda.93` | Veterinario |
 
+---
+
 ## Crediti
 Autori Originali del Frontend: https://github.com/Progetto-SafePet/SafePet_frontend
 
 Autori dell'Analisi e del Refactoring SSE: Cimmino Simone, Memoli Chiara, Vitiello Morgan
-
----
